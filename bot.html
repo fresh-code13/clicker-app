@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tap Clicker</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 42%, rgba(245, 180, 50, 0.35) 0%, rgba(245, 180, 50, 0) 45%),
+        linear-gradient(180deg, #24192e 0%, #161120 60%, #110d19 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 16px 24px;
+      overflow: hidden;
+    }
+
+    /* Верхний блок: баланс и лига */
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 8px;
+      gap: 10px;
+    }
+
+    .balance-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mini-coin {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffe89e, #d99b26);
+      border: 3px solid #f7c95c;
+      box-shadow: 0 2px 10px rgba(247, 201, 92, 0.4);
+    }
+
+    .balance-value {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .league {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #b7b1c4;
+    }
+
+    /* Центральная монета */
+    .coin-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      perspective: 900px;
+      margin: 10px 0;
+    }
+
+    .coin {
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fff1b8 0%, #f0bd4f 45%, #b57918 100%);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.55),
+        inset 0 4px 10px rgba(255, 255, 255, 0.7),
+        inset 0 -8px 14px rgba(120, 74, 8, 0.8),
+        6px 8px 0 #9c6614;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.08s ease-out;
+      position: relative;
+    }
+
+    .coin-inner {
+      width: 205px;
+      height: 205px;
+      border-radius: 50%;
+      border: 2px solid rgba(138, 88, 12, 0.45);
+      background: radial-gradient(circle at 35% 30%, #ffefb5 0%, #e4ac3b 70%, #c98f22 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 4px 12px rgba(120, 74, 8, 0.45);
+    }
+
+    .coin-symbol {
+      font-size: 110px;
+      font-weight: 900;
+      color: #c98e20;
+      text-shadow:
+        -1px -1px 1px rgba(110, 68, 8, 0.65),
+        1px 1px 2px rgba(255, 244, 195, 0.85);
+      transform: rotate(-18deg);
+    }
+
+    /* Всплывающие +1 при клике */
+    .floating-plus {
+      position: fixed;
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(255, 200, 60, 0.8);
+      pointer-events: none;
+      animation: floatUp 0.85s ease-out forwards;
+      z-index: 50;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -95px) scale(1.15);
+      }
+    }
+
+    /* Нижняя секция: энергия + таб-бар */
+    .bottom-section {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .energy-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .energy-text {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .energy-text span {
+      font-size: 14px;
+      color: #b7b1c4;
+      font-weight: 500;
+    }
+
+    .energy-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 2px;
+      overflow: hidden;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e08e1b 0%, #ffd55a 100%);
+      transition: width 0.15s ease;
+    }
+
+    /* Нижнее меню из 5 кнопок */
+    .nav-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .nav-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d6d0e0;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      background: rgba(245, 185, 55, 0.14);
+      border: 1.5px solid #e6a92e;
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="balance-row">
+      <div class="mini-coin"></div>
+      <div class="balance-value" id="balance">0</div>
+    </div>
+    <div class="league" id="league">🏆 Bronze &rsaquo;</div>
+  </div>
+
+  <div class="coin-stage">
+    <div class="coin" id="coin">
+      <div class="coin-inner">
+        <div class="coin-symbol">T</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="energy-wrapper">
+      <div class="energy-text">⚡ <b id="energy">1000</b><span>/ <span id="maxEnergy">1000</span></span></div>
+      <div class="energy-bar-bg">
+        <div class="energy-bar-fill" id="energyFill"></div>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <div class="nav-item" onclick="showTab('Ref')">
+        <div class="nav-icon">🐱</div>
+        <div>Ref</div>
+      </div>
+      <div class="nav-item" onclick="showTab('Task')">
+        <div class="nav-icon">☑️</div>
+        <div>Task</div>
+      </div>
+      <div class="nav-item active" onclick="showTab('Tap')">
+        <div class="nav-icon">🪙</div>
+        <div>Tap</div>
+      </div>
+      <div class="nav-item" onclick="showTab('Boost')">
+        <div class="nav-icon">🔥</div>
+        <div>Boost</div>
+      </div>
+      <div class="nav-item" onclick="showTab('Stats')">
+        <div class="nav-icon">📊</div>
+        <div>Stats</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let coins = Number(localStorage.getItem("coins") || 0);
+    const maxEnergy = 1000;
+    let energy = Number(localStorage.getItem("energy") || maxEnergy);
+    const tapPower = 1;
+
+    const balanceEl = document.getElementById("balance");
+    const leagueEl = document.getElementById("league");
+    const energyEl = document.getElementById("energy");
+    const energyFillEl = document.getElementById("energyFill");
+    const coinEl = document.getElementById("coin");
+
+    function formatNumber(num) {
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
+
+    function getLeague(score) {
+      if (score >= 1000000) return "🏆 Diamond ›";
+      if (score >= 100000) return "🏆 Platinum ›";
+      if (score >= 10000) return "🏆 Gold ›";
+      if (score >= 1000) return "🏆 Silver ›";
+      return "🏆 Bronze ›";
+    }
+
+    function render() {
+      balanceEl.textContent = formatNumber(coins);
+      leagueEl.textContent = getLeague(coins);
+      energyEl.textContent = energy;
+      energyFillEl.style.width = `${(energy / maxEnergy) * 100}%`;
+
+      localStorage.setItem("coins", coins);
+      localStorage.setItem("energy", energy);
+    }
+
+    function spawnPlus(x, y, amount) {
+      const el = document.createElement("div");
+      el.className = "floating-plus";
+      el.textContent = `+${amount}`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+
+    coinEl.addEventListener("pointerdown", (e) => {
+      if (energy < tapPower) return;
+
+      coins += tapPower;
+      energy -= tapPower;
+
+      // Эффект наклона 3D-монеты в точку нажатия
+      const rect = coinEl.getBoundingClientRect();
+      const offsetX = e.clientX - (rect.left + rect.width / 2);
+      const offsetY = e.clientY - (rect.top + rect.height / 2);
+      const rotateY = (offsetX / (rect.width / 2)) * 14;
+      const rotateX = -(offsetY / (rect.height / 2)) * 14;
+
+      coinEl.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(0.96)`;
+      setTimeout(() => {
+        coinEl.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+      }, 90);
+
+      // Лёгкая вибрация внутри Telegram
+      tg?.HapticFeedback?.impactOccurred("light");
+
+      spawnPlus(e.clientX, e.clientY - 20, tapPower);
+      render();
+    });
+
+    // Автовосстановление энергии (+2 в секунду)
+    setInterval(() => {
+      if (energy < maxEnergy) {
+        energy = Math.min(maxEnergy, energy + 2);
+        render();
+      }
+    }, 1000);
+
+    function showTab(name) {
+      if (name !== "Tap") {
+        tg?.showAlert ? tg.showAlert(`Раздел «${name}» подключим следующим шагом!`) : alert(`Раздел «${name}»`);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
